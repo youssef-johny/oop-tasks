@@ -23,13 +23,16 @@ public sealed class Member
         ArgumentNullException.ThrowIfNull(book);
         if (borrowedBooks.Contains(book))
             throw new InvalidOperationException("This member already borrowed the book.");
+        book.BorrowFor(this);
         borrowedBooks.Add(book);
     }
 
     public void ReturnBook(Book book)
     {
         ArgumentNullException.ThrowIfNull(book);
-        if (!borrowedBooks.Remove(book))
+        if (!borrowedBooks.Contains(book))
             throw new InvalidOperationException("This member did not borrow the book.");
+        book.ReturnFor(this);
+        borrowedBooks.Remove(book);
     }
 }

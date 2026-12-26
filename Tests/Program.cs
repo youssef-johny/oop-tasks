@@ -26,8 +26,11 @@ standaloneBook.ReturnBook();
 Expect<InvalidOperationException>(standaloneBook.ReturnBook);
 var standaloneMember = new Member("Name", "M0");
 standaloneMember.BorrowBook(standaloneBook);
+Check(!standaloneBook.IsAvailable && standaloneMember.BorrowedBooks.Contains(standaloneBook), "Member borrowing synchronizes state");
+Expect<InvalidOperationException>(standaloneBook.ReturnBook);
 Expect<InvalidOperationException>(() => standaloneMember.BorrowBook(standaloneBook));
 standaloneMember.ReturnBook(standaloneBook);
+Check(standaloneBook.IsAvailable && standaloneMember.BorrowedBooks.Count == 0, "Member return synchronizes state");
 Expect<InvalidOperationException>(() => standaloneMember.ReturnBook(standaloneBook));
 
 var library = new Library("Test Library");
@@ -47,6 +50,11 @@ Expect<ArgumentException>(() => library.LendBook(alice, " "));
 Expect<InvalidOperationException>(() => library.ReceiveBook(new Member("Alice", "M1"), "123"));
 library.LendBook(alice, "123");
 Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book), "Lending updates both objects");
+Expect<InvalidOperationException>(book.ReturnBook);
+Expect<InvalidOperationException>(() => bob.BorrowBook(book));
+Expect<InvalidOperationException>(() => bob.ReturnBook(book));
+Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book) && bob.BorrowedBooks.Count == 0,
+    "Direct invalid operations preserve the loan");
 Expect<InvalidOperationException>(() => library.LendBook(bob, "123"));
 Expect<InvalidOperationException>(() => library.LendBook(alice, "123"));
 Expect<InvalidOperationException>(() => library.ReceiveBook(bob, "123"));
@@ -65,4 +73,9 @@ finally { Console.SetOut(original); }
 Check(book.IsAvailable && alice.BorrowedBooks.Count == 0, "Return updates both objects");
 Check(output.ToString().Contains("A Book"), "Returned books are displayed");
 Expect<InvalidOperationException>(() => library.ReceiveBook(alice, "123"));
+library.LendBook(bob, " 123 ");
+Check(!book.IsAvailable && bob.BorrowedBooks.Contains(book) && alice.BorrowedBooks.Count == 0,
+    "Returned book can be lent to another member");
+library.ReceiveBook(bob, "123");
+Check(book.IsAvailable && bob.BorrowedBooks.Count == 0, "Second loan returns cleanly");
 Console.WriteLine("All library checks passed.");

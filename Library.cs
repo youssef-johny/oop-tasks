@@ -36,9 +36,6 @@ public sealed class Library
     {
         EnsureRegistered(member);
         Book book = FindBook(isbn);
-        if (member.BorrowedBooks.Contains(book))
-            throw new InvalidOperationException("This member already borrowed the book.");
-        book.Borrow();
         member.BorrowBook(book);
     }
 
@@ -49,7 +46,6 @@ public sealed class Library
         if (!member.BorrowedBooks.Contains(book) || book.IsAvailable)
             throw new InvalidOperationException("This member did not borrow the book.");
         member.ReturnBook(book);
-        book.ReturnBook();
     }
 
     public void DisplayAvailableBooks()
