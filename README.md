@@ -1,22 +1,64 @@
-# Library Management System
+# OOP Tasks
 
-A C# console example for the first OOP task. It models books, members, and a library that coordinates lending and returns.
+Two independent C# console exercises covering basic object-oriented programming and collections.
 
-## Run
+## Folder structure
 
-Install the .NET 10 SDK, then run from the project directory.
-
-```sh
-dotnet run --project LibraryManagement.csproj
+```text
+oop-tasks/
+├── Task 1 - Library Management System/
+│   ├── Book.cs
+│   ├── Member.cs
+│   ├── Library.cs
+│   ├── Program.cs
+│   ├── LibraryManagement.csproj
+│   ├── README.md
+│   └── Tests/
+│       ├── LibraryManagement.Tests.csproj
+│       └── Program.cs
+├── Task 2 - Student Grade Management System/
+│   ├── Student.cs
+│   ├── GradeBook.cs
+│   ├── Program.cs
+│   ├── GradeManagement.csproj
+│   ├── README.md
+│   └── Tests/
+│       ├── GradeManagement.Tests.csproj
+│       └── Program.cs
+└── README.md
 ```
 
-## Verify
+## Task 1 — Library Management System
+
+Manage books and members, lend and return books by ISBN, and display available books. The library keeps availability and member borrowing records synchronized.
+
+## Task 2 — Student Grade Management System
+
+Manage students and subject grades, calculate averages and letter grades, rank students, and filter by letter grade.
+
+## Run and verify
+
+Install the .NET 10 SDK. From the repository root, run the applications with
 
 ```sh
-dotnet build LibraryManagement.csproj
-dotnet run --project Tests/LibraryManagement.Tests.csproj
+dotnet run --project "Task 1 - Library Management System/LibraryManagement.csproj"
+dotnet run --project "Task 2 - Student Grade Management System/GradeManagement.csproj"
 ```
 
-The test project is a standalone check runner with no external test packages. It exits with an error if a check fails.
+Build both projects and their check runners with
 
-Use `Library.LendBook` and `Library.ReceiveBook` for coordinated changes to book availability and member borrowing lists.
+```sh
+dotnet build "Task 1 - Library Management System/LibraryManagement.csproj"
+dotnet build "Task 1 - Library Management System/Tests/LibraryManagement.Tests.csproj"
+dotnet build "Task 2 - Student Grade Management System/GradeManagement.csproj"
+dotnet build "Task 2 - Student Grade Management System/Tests/GradeManagement.Tests.csproj"
+```
+
+Run the standalone automated checks with
+
+```sh
+dotnet run --project "Task 1 - Library Management System/Tests/LibraryManagement.Tests.csproj"
+dotnet run --project "Task 2 - Student Grade Management System/Tests/GradeManagement.Tests.csproj"
+```
+
+Each check runner exits with an error if a check fails. See the README in each task folder for details.
