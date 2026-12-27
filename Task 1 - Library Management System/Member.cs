@@ -1,38 +1,30 @@
-namespace LibraryManagement;
+using System.Collections.Generic;
 
-public sealed class Member
+public class Member
 {
-    private readonly List<Book> borrowedBooks = new();
-    public string Name { get; }
-    public string MemberId { get; }
-    public IReadOnlyList<Book> BorrowedBooks { get; }
+    public string Name { get; set; }
+    public string MemberId { get; set; }
+    public List<Book> BorrowedBooks { get; set; }
 
     public Member(string name, string memberId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentException.ThrowIfNullOrWhiteSpace(memberId);
-        Name = name.Trim();
-        MemberId = memberId.Trim();
-        BorrowedBooks = borrowedBooks.AsReadOnly();
+        Name = name;
+        MemberId = memberId;
+        BorrowedBooks = new List<Book>();
     }
 
-    public string GetInfo() => $"{Name} (ID: {MemberId}), borrowed books: {borrowedBooks.Count}";
+    public string GetInfo()
+    {
+        return $"Member: {Name} (ID: {MemberId}), Borrowed: {BorrowedBooks.Count}";
+    }
 
     public void BorrowBook(Book book)
     {
-        ArgumentNullException.ThrowIfNull(book);
-        if (borrowedBooks.Contains(book))
-            throw new InvalidOperationException("This member already borrowed the book.");
-        book.BorrowFor(this);
-        borrowedBooks.Add(book);
+        BorrowedBooks.Add(book);
     }
 
     public void ReturnBook(Book book)
     {
-        ArgumentNullException.ThrowIfNull(book);
-        if (!borrowedBooks.Contains(book))
-            throw new InvalidOperationException("This member did not borrow the book.");
-        book.ReturnFor(this);
-        borrowedBooks.Remove(book);
+        BorrowedBooks.Remove(book);
     }
 }

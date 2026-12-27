@@ -1,81 +1,71 @@
-using LibraryManagement;
-
 static void Check(bool condition, string message)
 {
     if (!condition) throw new Exception(message);
 }
 
-static void Expect<T>(Action action) where T : Exception
+static string CaptureOutput(Action action)
 {
-    try { action(); }
-    catch (T) { return; }
-    throw new Exception($"Expected {typeof(T).Name}.");
+    TextWriter original = Console.Out;
+    using var output = new StringWriter();
+    try
+    {
+        Console.SetOut(output);
+        action();
+        return output.ToString();
+    }
+    finally { Console.SetOut(original); }
 }
 
-Expect<ArgumentException>(() => new Book(" ", "Author", "123"));
-Expect<ArgumentException>(() => new Book("Title", " ", "123"));
-Expect<ArgumentException>(() => new Book("Title", "Author", " "));
-Expect<ArgumentException>(() => new Member("Name", " "));
-Expect<ArgumentException>(() => new Library(" "));
+var book = new Book("Design Patterns", "Gang of Four", "123");
+var otherBook = new Book("Clean Code", "Robert Martin", "456");
+var alice = new Member("Alice", "M001");
+var bob = new Member("Bob", "M002");
+var library = new Library("City Central Library");
 
-var standaloneBook = new Book(" Title ", " Author ", " 456 ");
-Check(standaloneBook.Isbn == "456" && standaloneBook.Title == "Title", "Book fields are trimmed");
-standaloneBook.Borrow();
-Expect<InvalidOperationException>(standaloneBook.Borrow);
-standaloneBook.ReturnBook();
-Expect<InvalidOperationException>(standaloneBook.ReturnBook);
-var standaloneMember = new Member("Name", "M0");
-standaloneMember.BorrowBook(standaloneBook);
-Check(!standaloneBook.IsAvailable && standaloneMember.BorrowedBooks.Contains(standaloneBook), "Member borrowing synchronizes state");
-Expect<InvalidOperationException>(standaloneBook.ReturnBook);
-Expect<InvalidOperationException>(() => standaloneMember.BorrowBook(standaloneBook));
-standaloneMember.ReturnBook(standaloneBook);
-Check(standaloneBook.IsAvailable && standaloneMember.BorrowedBooks.Count == 0, "Member return synchronizes state");
-Expect<InvalidOperationException>(() => standaloneMember.ReturnBook(standaloneBook));
+Check(book.Title == "Design Patterns" && book.Author == "Gang of Four" && book.Isbn == "123", "Book details");
+Check(book.IsAvailable, "New book is available");
+Check(book.GetInfo() == "- Design Patterns by Gang of Four (ISBN: 123)", "Book information");
+book.Borrow();
+Check(!book.IsAvailable, "Borrow marks book unavailable");
+book.ReturnBook();
+Check(book.IsAvailable, "Return marks book available");
 
-var library = new Library("Test Library");
-var book = new Book("A Book", "An Author", "123");
-var alice = new Member("Alice", "M1");
-var bob = new Member("Bob", "M2");
+Check(alice.GetInfo() == "Member: Alice (ID: M001), Borrowed: 0", "Member information");
 library.AddBook(book);
+library.AddBook(otherBook);
 library.RegisterMember(alice);
 library.RegisterMember(bob);
-Check(book.IsAvailable && alice.BorrowedBooks.Count == 0, "Initial state");
-Check(book.GetInfo().Contains("123") && alice.GetInfo().Contains("M1"), "Information");
-Expect<InvalidOperationException>(() => library.AddBook(new Book("Other", "Author", "123")));
-Expect<InvalidOperationException>(() => library.RegisterMember(new Member("Other", "M1")));
-Expect<InvalidOperationException>(() => library.LendBook(new Member("Guest", "M3"), "123"));
-Expect<KeyNotFoundException>(() => library.LendBook(alice, "missing"));
-Expect<ArgumentException>(() => library.LendBook(alice, " "));
-Expect<InvalidOperationException>(() => library.ReceiveBook(new Member("Alice", "M1"), "123"));
-library.LendBook(alice, "123");
-Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book), "Lending updates both objects");
-Expect<InvalidOperationException>(book.ReturnBook);
-Expect<InvalidOperationException>(() => bob.BorrowBook(book));
-Expect<InvalidOperationException>(() => bob.ReturnBook(book));
-Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book) && bob.BorrowedBooks.Count == 0,
-    "Direct invalid operations preserve the loan");
-Expect<InvalidOperationException>(() => library.LendBook(bob, "123"));
-Expect<InvalidOperationException>(() => library.LendBook(alice, "123"));
-Expect<InvalidOperationException>(() => library.ReceiveBook(bob, "123"));
-Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book), "Invalid return preserves state");
-using var output = new StringWriter();
-TextWriter original = Console.Out;
-try
-{
-    Console.SetOut(output);
-    library.DisplayAvailableBooks();
-    Check(!output.ToString().Contains("A Book"), "Borrowed books are hidden");
-    library.ReceiveBook(alice, "123");
-    library.DisplayAvailableBooks();
-}
-finally { Console.SetOut(original); }
-Check(book.IsAvailable && alice.BorrowedBooks.Count == 0, "Return updates both objects");
-Check(output.ToString().Contains("A Book"), "Returned books are displayed");
-Expect<InvalidOperationException>(() => library.ReceiveBook(alice, "123"));
-library.LendBook(bob, " 123 ");
-Check(!book.IsAvailable && bob.BorrowedBooks.Contains(book) && alice.BorrowedBooks.Count == 0,
-    "Returned book can be lent to another member");
-library.ReceiveBook(bob, "123");
-Check(book.IsAvailable && bob.BorrowedBooks.Count == 0, "Second loan returns cleanly");
+Check(library.Books.Count == 2 && library.Members.Count == 2, "Registration");
+
+string available = CaptureOutput(library.DisplayAvailableBooks);
+Check(available.Contains("Available books in City Central Library:") && available.Contains("Design Patterns")
+    && available.Contains("Clean Code"), "Available books are displayed");
+
+string lent = CaptureOutput(() => library.LendBook(alice, "123"));
+Check(lent.Contains("Alice borrowed: Design Patterns"), "Lending message");
+Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book), "Lending updates book and member");
+Check(alice.GetInfo() == "Member: Alice (ID: M001), Borrowed: 1", "Borrowed count");
+available = CaptureOutput(library.DisplayAvailableBooks);
+Check(!available.Contains("Design Patterns") && available.Contains("Clean Code"), "Borrowed books are hidden");
+
+string unavailable = CaptureOutput(() => library.LendBook(bob, "123"));
+Check(unavailable.Contains("Book with ISBN 123 is not available."), "Unavailable book message");
+Check(!book.IsAvailable && bob.BorrowedBooks.Count == 0 && alice.BorrowedBooks.Count == 1,
+    "Failed lending leaves records unchanged");
+string missing = CaptureOutput(() => library.LendBook(bob, "missing"));
+Check(missing.Contains("Book with ISBN missing is not available."), "Unknown ISBN message");
+string wrongMember = CaptureOutput(() => library.ReceiveBook(bob, "123"));
+Check(wrongMember.Contains("Bob does not have a book with ISBN 123."), "Wrong member return message");
+Check(!book.IsAvailable && alice.BorrowedBooks.Contains(book), "Failed return leaves records unchanged");
+
+string returned = CaptureOutput(() => library.ReceiveBook(alice, "123"));
+Check(returned.Contains("Alice returned: Design Patterns"), "Return message");
+Check(book.IsAvailable && alice.BorrowedBooks.Count == 0, "Return updates book and member");
+Check(CaptureOutput(() => library.ReceiveBook(alice, "123")).Contains("does not have a book"),
+    "Repeated return message");
+CaptureOutput(() => library.LendBook(bob, "123"));
+Check(!book.IsAvailable && bob.BorrowedBooks.Contains(book), "Book can be lent again");
+CaptureOutput(() => library.ReceiveBook(bob, "123"));
+Check(book.IsAvailable && bob.BorrowedBooks.Count == 0, "Second return");
+
 Console.WriteLine("All library checks passed.");

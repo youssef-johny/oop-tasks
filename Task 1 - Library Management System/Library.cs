@@ -1,71 +1,66 @@
-namespace LibraryManagement;
+using System;
+using System.Collections.Generic;
 
-public sealed class Library
+public class Library
 {
-    private readonly List<Book> books = new();
-    private readonly List<Member> members = new();
-    public string Name { get; }
-    public IReadOnlyList<Book> Books { get; }
-    public IReadOnlyList<Member> Members { get; }
+    public string Name { get; set; }
+    public List<Book> Books { get; set; }
+    public List<Member> Members { get; set; }
 
     public Library(string name)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Name = name.Trim();
-        Books = books.AsReadOnly();
-        Members = members.AsReadOnly();
+        Name = name;
+        Books = new List<Book>();
+        Members = new List<Member>();
     }
 
     public void AddBook(Book book)
     {
-        ArgumentNullException.ThrowIfNull(book);
-        if (books.Any(existing => existing.Isbn == book.Isbn))
-            throw new InvalidOperationException("A book with this ISBN already exists.");
-        books.Add(book);
+        Books.Add(book);
     }
 
     public void RegisterMember(Member member)
     {
-        ArgumentNullException.ThrowIfNull(member);
-        if (members.Any(existing => existing.MemberId == member.MemberId))
-            throw new InvalidOperationException("A member with this ID already exists.");
-        members.Add(member);
+        Members.Add(member);
     }
 
     public void LendBook(Member member, string isbn)
     {
-        EnsureRegistered(member);
-        Book book = FindBook(isbn);
+        Book? book = Books.Find(b => b.Isbn == isbn && b.IsAvailable);
+        if (book == null)
+        {
+            Console.WriteLine($"Book with ISBN {isbn} is not available.");
+            return;
+        }
+
+        book.Borrow();
         member.BorrowBook(book);
+        Console.WriteLine($"{member.Name} borrowed: {book.Title}");
     }
 
     public void ReceiveBook(Member member, string isbn)
     {
-        EnsureRegistered(member);
-        Book book = FindBook(isbn);
-        if (!member.BorrowedBooks.Contains(book) || book.IsAvailable)
-            throw new InvalidOperationException("This member did not borrow the book.");
+        Book? book = member.BorrowedBooks.Find(b => b.Isbn == isbn);
+        if (book == null)
+        {
+            Console.WriteLine($"{member.Name} does not have a book with ISBN {isbn}.");
+            return;
+        }
+
+        book.ReturnBook();
         member.ReturnBook(book);
+        Console.WriteLine($"{member.Name} returned: {book.Title}");
     }
 
     public void DisplayAvailableBooks()
     {
         Console.WriteLine($"Available books in {Name}:");
-        foreach (Book book in books.Where(book => book.IsAvailable))
-            Console.WriteLine($"- {book.GetInfo()}");
-    }
-
-    private Book FindBook(string isbn)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(isbn);
-        return books.FirstOrDefault(book => book.Isbn == isbn.Trim())
-            ?? throw new KeyNotFoundException("No book with this ISBN exists in the library.");
-    }
-
-    private void EnsureRegistered(Member member)
-    {
-        ArgumentNullException.ThrowIfNull(member);
-        if (!members.Contains(member))
-            throw new InvalidOperationException("This member is not registered in the library.");
+        foreach (Book book in Books)
+        {
+            if (book.IsAvailable)
+            {
+                Console.WriteLine(book.GetInfo());
+            }
+        }
     }
 }
