@@ -2,7 +2,9 @@
 
 This C# console exercise stores students and subject grades in a gradebook. It supports adding, removing, and finding students, displaying averages, ranking students, and filtering by letter grade.
 
-Grades range from 0 to 100. Letter grades use the unrounded average with cutoffs of 90 for A, 80 for B, 70 for C, and 60 for D. Lower averages receive F. Students without grades have an average of zero and contribute zero to the class average. The class average gives each student equal weight. Tied rankings are ordered by student ID.
+Letter grades use the unrounded average with cutoffs of 90 for A, 80 for B, 70 for C, and 60 for D. Lower averages receive F. Students without grades have an average of zero and contribute zero to the class average. The class average gives each student equal weight.
+
+The supplied implementation stores grades directly in a dictionary. Subject names and student IDs are case-sensitive. Letter-grade filtering is case-insensitive. Grade values are not restricted by the implementation.
 
 ## Run
 
@@ -20,4 +22,4 @@ dotnet build Tests/GradeManagement.Tests.csproj
 dotnet run --project Tests/GradeManagement.Tests.csproj
 ```
 
-The standalone check runner covers grade calculations, validation, student management, ranking, filtering, and display. It exits with an error if a check fails.
+The standalone check runner covers grade calculations, letter-grade boundaries, student management, ranking, filtering, and display. It exits with an error if a check fails.

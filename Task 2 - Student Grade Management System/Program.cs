@@ -1,31 +1,45 @@
-using System.Globalization;
-using GradeManagement;
+using System;
 
-var gradeBook = new GradeBook("Computer Science 101");
-var alice = new Student("S001", "Alice Johnson", "alice@school.com");
-var bob = new Student("S002", "Bob Smith", "bob@school.com");
-var charlie = new Student("S003", "Charlie Brown", "charlie@school.com");
+class Program
+{
+    static void Main()
+    {
+        GradeBook gradeBook = new GradeBook("Computer Science 101");
 
-alice.AddGrade("Math", 95);
-alice.AddGrade("English", 88);
-alice.AddGrade("Science", 92);
-bob.AddGrade("Math", 78);
-bob.AddGrade("English", 85);
-bob.AddGrade("Science", 80);
-charlie.AddGrade("Math", 90);
-charlie.AddGrade("English", 92);
-charlie.AddGrade("Science", 89);
+        Student student1 = new Student("S001", "Alice Johnson", "alice@school.com");
+        Student student2 = new Student("S002", "Bob Smith", "bob@school.com");
+        Student student3 = new Student("S003", "Charlie Brown", "charlie@school.com");
 
-gradeBook.AddStudent(alice);
-gradeBook.AddStudent(bob);
-gradeBook.AddStudent(charlie);
-gradeBook.DisplayAllStudents();
-Console.WriteLine($"\nClass Average: {gradeBook.GetClassAverage().ToString("F2", CultureInfo.InvariantCulture)}");
-Console.WriteLine("\nTop 2 Students:");
-foreach (Student student in gradeBook.GetTopStudents(2))
-    Console.WriteLine($"{student.Name}: {student.CalculateAverage().ToString("F2", CultureInfo.InvariantCulture)}");
-Console.WriteLine();
-Console.WriteLine(alice.GetStudentInfo());
-Console.WriteLine("\nStudents with B:");
-foreach (Student student in gradeBook.GetStudentsByLetterGrade('B'))
-    Console.WriteLine(student.Name);
+        student1.AddGrade("Math", 95.0);
+        student1.AddGrade("English", 88.0);
+        student1.AddGrade("Science", 92.0);
+
+        student2.AddGrade("Math", 78.0);
+        student2.AddGrade("English", 85.0);
+        student2.AddGrade("Science", 80.0);
+
+        student3.AddGrade("Math", 90.0);
+        student3.AddGrade("English", 92.0);
+        student3.AddGrade("Science", 89.0);
+
+        gradeBook.AddStudent(student1);
+        gradeBook.AddStudent(student2);
+        gradeBook.AddStudent(student3);
+
+        gradeBook.DisplayAllStudents();
+        Console.WriteLine();
+
+        Console.WriteLine($"Class Average: {gradeBook.GetClassAverage():F2}");
+        Console.WriteLine();
+
+        var topStudents = gradeBook.GetTopStudents(2);
+        Console.WriteLine("Top 2 Students:");
+        foreach (var student in topStudents)
+        {
+            Console.WriteLine($"{student.Name}: {student.CalculateAverage():F2}");
+        }
+        Console.WriteLine();
+
+        Console.WriteLine(student1.GetStudentInfo());
+    }
+}

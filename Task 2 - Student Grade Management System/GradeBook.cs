@@ -1,64 +1,62 @@
-using System.Globalization;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
-namespace GradeManagement;
-
-public sealed class GradeBook
+public class GradeBook
 {
-    private readonly List<Student> students = new();
-
-    public string ClassName { get; }
-    public IReadOnlyList<Student> Students { get; }
+    public string ClassName { get; set; }
+    public List<Student> Students { get; set; }
 
     public GradeBook(string className)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(className);
-        ClassName = className.Trim();
-        Students = students.AsReadOnly();
+        ClassName = className;
+        Students = new List<Student>();
     }
 
     public void AddStudent(Student student)
     {
-        ArgumentNullException.ThrowIfNull(student);
-        if (FindStudent(student.StudentId) is not null)
-            throw new InvalidOperationException("A student with this ID already exists.");
-        students.Add(student);
+        Students.Add(student);
     }
 
     public bool RemoveStudent(string studentId)
     {
         Student? student = FindStudent(studentId);
-        return student is not null && students.Remove(student);
+        if (student == null) return false;
+        return Students.Remove(student);
     }
 
     public Student? FindStudent(string studentId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(studentId);
-        return students.FirstOrDefault(student => student.StudentId == studentId.Trim());
+        return Students.FirstOrDefault(s => s.StudentId == studentId);
     }
 
-    // Each student contributes equally, including students with no grades.
-    public double GetClassAverage() => students.Count == 0 ? 0 : students.Average(student => student.CalculateAverage());
-
-    public IReadOnlyList<Student> GetTopStudents(int count)
+    public double GetClassAverage()
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(count);
-        return students.OrderByDescending(student => student.CalculateAverage())
-            .ThenBy(student => student.StudentId, StringComparer.Ordinal)
-            .Take(count).ToList().AsReadOnly();
+        if (Students.Count == 0) return 0.0;
+        return Students.Average(s => s.CalculateAverage());
     }
 
-    public IReadOnlyList<Student> GetStudentsByLetterGrade(char letterGrade)
+    public List<Student> GetTopStudents(int count)
     {
-        char letter = char.ToUpperInvariant(letterGrade);
-        if (letter is not ('A' or 'B' or 'C' or 'D' or 'F'))
-            throw new ArgumentException("Letter grade must be A, B, C, D, or F.", nameof(letterGrade));
-        return students.Where(student => student.GetLetterGrade() == letter).ToList().AsReadOnly();
+        return Students
+            .OrderByDescending(s => s.CalculateAverage())
+            .Take(count)
+            .ToList();
     }
 
     public void DisplayAllStudents()
     {
         Console.WriteLine($"=== {ClassName} - All Students ===");
-        foreach (Student student in students)
-            Console.WriteLine($"{student.StudentId} - {student.Name}: {student.CalculateAverage().ToString("F2", CultureInfo.InvariantCulture)} ({student.GetLetterGrade()})");
+        foreach (var student in Students)
+        {
+            Console.WriteLine($"{student.StudentId} - {student.Name}: {student.CalculateAverage():F2} ({student.GetLetterGrade()})");
+        }
+    }
+
+    public List<Student> GetStudentsByLetterGrade(string letterGrade)
+    {
+        return Students
+            .Where(s => s.GetLetterGrade().Equals(letterGrade, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 }

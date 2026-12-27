@@ -1,74 +1,62 @@
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Net.Mail;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
-namespace GradeManagement;
-
-public sealed class Student
+public class Student
 {
-    private readonly Dictionary<string, double> grades = new(StringComparer.OrdinalIgnoreCase);
-
-    public string StudentId { get; }
-    public string Name { get; }
-    public string Email { get; }
-    public IReadOnlyDictionary<string, double> Grades { get; }
+    public string StudentId { get; set; }
+    public string Name { get; set; }
+    public string Email { get; set; }
+    public Dictionary<string, double> Grades { get; set; }
 
     public Student(string studentId, string name, string email)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(studentId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentException.ThrowIfNullOrWhiteSpace(email);
-        email = email.Trim();
-        if (!MailAddress.TryCreate(email, out MailAddress? address) || address.Address != email)
-            throw new ArgumentException("Enter a valid email address.", nameof(email));
-
-        StudentId = studentId.Trim();
-        Name = name.Trim();
+        StudentId = studentId;
+        Name = name;
         Email = email;
-        Grades = new ReadOnlyDictionary<string, double>(grades);
+        Grades = new Dictionary<string, double>();
     }
 
     public void AddGrade(string subject, double grade)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
-        if (!double.IsFinite(grade) || grade < 0 || grade > 100)
-            throw new ArgumentOutOfRangeException(nameof(grade), "Grades must be between 0 and 100.");
-        grades[subject.Trim()] = grade;
+        Grades[subject] = grade;
     }
 
-    public double GetGrade(string subject)
+    public double? GetGrade(string subject)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
-        return grades.TryGetValue(subject.Trim(), out double grade)
-            ? grade
-            : throw new KeyNotFoundException($"No grade exists for {subject.Trim()}.");
+        return Grades.TryGetValue(subject, out double grade) ? grade : null;
     }
 
-    // A student with no recorded grades has an average of zero.
-    public double CalculateAverage() => grades.Count == 0 ? 0 : grades.Values.Average();
-
-    public char GetLetterGrade() => CalculateAverage() switch
+    public double CalculateAverage()
     {
-        >= 90 => 'A',
-        >= 80 => 'B',
-        >= 70 => 'C',
-        >= 60 => 'D',
-        _ => 'F'
-    };
+        if (Grades.Count == 0) return 0.0;
+        return Grades.Values.Average();
+    }
+
+    public string GetLetterGrade()
+    {
+        double avg = CalculateAverage();
+        if (avg >= 90) return "A";
+        if (avg >= 80) return "B";
+        if (avg >= 70) return "C";
+        if (avg >= 60) return "D";
+        return "F";
+    }
 
     public string GetStudentInfo()
     {
-        var lines = new List<string>
+        string info = $"=== Student Information ===\n";
+        info += $"ID: {StudentId}\n";
+        info += $"Name: {Name}\n";
+        info += $"Email: {Email}\n";
+        info += "Grades:\n";
+
+        foreach (var pair in Grades)
         {
-            "=== Student Information ===",
-            $"ID: {StudentId}",
-            $"Name: {Name}",
-            $"Email: {Email}",
-            "Grades:"
-        };
-        foreach (var (subject, grade) in grades)
-            lines.Add($"  {subject}: {grade.ToString("F2", CultureInfo.InvariantCulture)}");
-        lines.Add($"Average: {CalculateAverage().ToString("F2", CultureInfo.InvariantCulture)} ({GetLetterGrade()})");
-        return string.Join(Environment.NewLine, lines);
+            info += $"  {pair.Key}: {pair.Value:F2}\n";
+        }
+
+        info += $"Average: {CalculateAverage():F2} ({GetLetterGrade()})";
+        return info;
     }
 }

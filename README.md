@@ -30,11 +30,11 @@ oop-tasks/
 
 ## Task 1 — Library Management System
 
-Manage books and members, lend and return books by ISBN, and display available books. The library keeps availability and member borrowing records synchronized.
+The [Library Management System](Task%201%20-%20Library%20Management%20System/README.md) manages books and members, lends and returns books by ISBN, and displays available books.
 
 ## Task 2 — Student Grade Management System
 
-Manage students and subject grades, calculate averages and letter grades, rank students, and filter by letter grade.
+The [Student Grade Management System](Task%202%20-%20Student%20Grade%20Management%20System/README.md) stores subject grades, calculates averages and letter grades, ranks students, and filters by letter grade.
 
 ## Run and verify
 
